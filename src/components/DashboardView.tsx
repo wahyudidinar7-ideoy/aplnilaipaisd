@@ -53,10 +53,12 @@ export function DashboardView({
     nip: data.settings.nipWaliKelas,
   };
 
+  const kktp = data.settings.kktp ?? KKTP_THRESHOLD;
+
   const studentStats = classStudents.map((student) => {
     const rec = data.records[student.id];
     const finalScore = rec ? calculateFinalScore(rec.elements, grade) : null;
-    const status = getMasteryStatus(finalScore);
+    const status = getMasteryStatus(finalScore, kktp);
     const predicate = getPredicate(finalScore);
     return {
       student,
@@ -77,8 +79,8 @@ export function DashboardView({
         ) / 10
       : null;
 
-  const passedCount = gradedStudents.filter((item) => (item.finalScore ?? 0) >= KKTP_THRESHOLD).length;
-  const notPassedCount = gradedStudents.filter((item) => (item.finalScore ?? 0) < KKTP_THRESHOLD).length;
+  const passedCount = gradedStudents.filter((item) => (item.finalScore ?? 0) >= kktp).length;
+  const notPassedCount = gradedStudents.filter((item) => (item.finalScore ?? 0) < kktp).length;
   const ungradedCount = totalStudents - gradedStudents.length;
 
   const handleRestoreFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -200,7 +202,7 @@ export function DashboardView({
         <Card>
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-slate-600">Siswa Tuntas (&ge; 75)</p>
+              <p className="text-sm font-medium text-slate-600">Siswa Tuntas (&ge; {kktp})</p>
               <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden="true" />
             </div>
             <p className="mt-3 text-3xl font-bold text-emerald-700 tabular-nums">
@@ -217,7 +219,7 @@ export function DashboardView({
         <Card>
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-slate-600">Belum Tuntas (&lt; 75)</p>
+              <p className="text-sm font-medium text-slate-600">Belum Tuntas (&lt; {kktp})</p>
               <AlertTriangle className="h-5 w-5 text-amber-600" aria-hidden="true" />
             </div>
             <p className="mt-3 text-3xl font-bold text-amber-700 tabular-nums">
@@ -239,7 +241,7 @@ export function DashboardView({
             <div>
               <CardTitle>Grafik Nilai Akhir PAI &amp; BP</CardTitle>
               <CardDescription>
-                Perbandingan nilai akhir siswa terhadap batas ketuntasan (KKTP {KKTP_THRESHOLD})
+                Perbandingan nilai akhir siswa terhadap batas ketuntasan (KKTP {kktp})
               </CardDescription>
             </div>
             <Button variant="outline" size="sm" onClick={() => onNavigate('recap')}>
@@ -265,11 +267,11 @@ export function DashboardView({
                 <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="inline-block h-3 w-3 rounded-xs bg-emerald-600" />
-                    Tuntas (&ge; {KKTP_THRESHOLD})
+                    Tuntas (&ge; {kktp})
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="inline-block h-3 w-3 rounded-xs bg-amber-500" />
-                    Belum Tuntas (&lt; {KKTP_THRESHOLD})
+                    Belum Tuntas (&lt; {kktp})
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="inline-block h-3 w-3 rounded-xs bg-slate-200" />
@@ -280,13 +282,13 @@ export function DashboardView({
                 {/* Chart Batang Responsif */}
                 <div className="overflow-x-auto pb-2">
                   <div className="relative min-w-[460px] pt-6">
-                    {/* Garis acuan KKTP 75 */}
+                    {/* Garis acuan KKTP */}
                     <div
                       className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-amber-500/80"
-                      style={{ bottom: `${34 + (KKTP_THRESHOLD / 100) * 180}px` }}
+                      style={{ bottom: `${34 + (kktp / 100) * 180}px` }}
                     >
                       <span className=" -top-5 right-0 absolute bg-white px-1.5 text-[11px] font-medium text-amber-700 tabular-nums">
-                        KKTP {KKTP_THRESHOLD}
+                        KKTP {kktp}
                       </span>
                     </div>
 

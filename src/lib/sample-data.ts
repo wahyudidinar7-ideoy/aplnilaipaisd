@@ -37,6 +37,7 @@ export const DEFAULT_SCHOOL_SETTINGS: SchoolSettings = {
   tanggalRaport: '20 Desember 2025',
   tingkatKelas: 4,
   rombel: 'A',
+  kktp: 75,
 };
 
 export function createEmptyElements(): StudentElementsMap {

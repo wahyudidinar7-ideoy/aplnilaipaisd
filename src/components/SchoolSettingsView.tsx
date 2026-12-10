@@ -102,7 +102,12 @@ export function SchoolSettingsView({
       onShowToast('Nama Sekolah wajib diisi.', 'error');
       return;
     }
-    onSaveSettings(form);
+    const kktpNum = Number(form.kktp);
+    if (!Number.isFinite(kktpNum) || kktpNum < 0 || kktpNum > 100) {
+      onShowToast('Nilai KKTP harus antara 0 sampai 100.', 'error');
+      return;
+    }
+    onSaveSettings({ ...form, kktp: Math.round(kktpNum) });
     onShowToast('Pengaturan sekolah dan kelas berhasil disimpan ke browser.');
   };
 
@@ -329,6 +334,29 @@ export function SchoolSettingsView({
                 onChange={(e) => handleChange('tanggalRaport', e.target.value)}
                 placeholder="Contoh: 20 Desember 2025"
               />
+            </div>
+
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="kktpInput">
+                KKTP PAI &amp; BP (Kriteria Ketuntasan Tujuan Pembelajaran)
+              </Label>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <Input
+                  id="kktpInput"
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={form.kktp}
+                  onChange={(e) => {
+                    const val = e.target.value === '' ? 0 : Math.max(0, Math.min(100, Number(e.target.value)));
+                    handleChange('kktp', val);
+                  }}
+                  className="sm:w-36 font-mono font-semibold tabular-nums"
+                />
+                <p className="text-xs text-slate-600">
+                  Batas nilai minimal ketuntasan PAI &amp; BP yang ditentukan Guru PAI (skala 0–100, bawaan: 75).
+                </p>
+              </div>
             </div>
           </div>
 

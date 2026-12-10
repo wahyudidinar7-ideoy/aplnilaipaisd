@@ -46,8 +46,10 @@ interface GradesViewProps {
   records: Record<string, StudentAcademicRecord>;
   gradeLevel: GradeLevel;
   rombel: RombelType;
+  kktp: number;
   waliKelasPerGrade: WaliKelasMap;
   onChangeClass: (grade: GradeLevel, rombel: RombelType) => void;
+  onChangeKktp: (kktp: number) => void;
   selectedStudentId: string;
   onSelectStudentId: (studentId: string) => void;
   onUpdateRecord: (studentId: string, updated: StudentAcademicRecord) => void;
@@ -79,8 +81,10 @@ export function GradesView({
   records,
   gradeLevel,
   rombel,
+  kktp,
   waliKelasPerGrade,
   onChangeClass,
+  onChangeKktp,
   selectedStudentId,
   onSelectStudentId,
   onUpdateRecord,
@@ -134,7 +138,7 @@ export function GradesView({
 
   const finalScore = calculateFinalScore(activeRecord.elements, gradeLevel);
   const predicate = getPredicate(finalScore);
-  const mastery = getMasteryStatus(finalScore);
+  const mastery = getMasteryStatus(finalScore, kktp);
 
   const handlePrevStudent = () => {
     if (currentIndex > 0) {
@@ -332,6 +336,25 @@ export function GradesView({
                 >
                   {mastery}
                 </span>
+                <span aria-hidden="true" className="text-slate-300">
+                  ·
+                </span>
+                <label className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+                  <span className="font-medium">KKTP:</span>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={100}
+                    aria-label="Nilai KKTP PAI & BP"
+                    value={kktp}
+                    onChange={(e) => {
+                      const raw = Number(e.target.value);
+                      if (!Number.isFinite(raw)) return;
+                      onChangeKktp(Math.max(0, Math.min(100, Math.round(raw))));
+                    }}
+                    className="h-8 w-16 px-2 text-center font-mono text-xs font-bold tabular-nums"
+                  />
+                </label>
               </div>
             </div>
 

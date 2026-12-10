@@ -425,6 +425,173 @@ function RaportSheetBody({ student, record, settings, waliKelas }: RaportSheetBo
   );
 }
 
+interface RaportCoverBodyProps {
+  student: Student;
+  settings: SchoolSettings;
+}
+
+function RaportCoverBody({ student, settings }: RaportCoverBodyProps) {
+  return (
+    <div className="flex h-full min-h-[1150px] flex-col border-[3px] border-emerald-900 bg-white p-1.5">
+      <div className="flex flex-1 flex-col border border-amber-600/90 p-1.5">
+        <div className="relative flex flex-1 flex-col justify-between border-[1.5px] border-emerald-800 px-10 py-10 text-center">
+          {/* Aksen Sudut Resmi Emas */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-2 top-2 h-6 w-6 border-l-[3px] border-t-[3px] border-amber-600"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-2 top-2 h-6 w-6 border-r-[3px] border-t-[3px] border-amber-600"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-2 left-2 h-6 w-6 border-b-[3px] border-l-[3px] border-amber-600"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-2 right-2 h-6 w-6 border-b-[3px] border-r-[3px] border-amber-600"
+          />
+
+          {/* BAGIAN ATAS: IDENTITAS INSTANSI & LOGO */}
+          <div className="space-y-4 pt-2">
+            <div className="space-y-1">
+              <p className="text-[11px] font-bold tracking-[0.24em] text-emerald-900 uppercase">
+                Kurikulum Merdeka · Sekolah Dasar
+              </p>
+              <h1 className="text-2xl font-extrabold uppercase tracking-wide text-slate-950">
+                {settings.namaSekolah}
+              </h1>
+              <p className="text-xs font-medium tracking-wider text-slate-600">
+                NPSN: {settings.npsn || '-'}
+              </p>
+            </div>
+
+            {/* Ornamen Garis Emas & Bintang Delapan */}
+            <div className="mx-auto flex max-w-md items-center gap-3">
+              <div className="h-[1.5px] flex-1 bg-gradient-to-r from-transparent via-amber-600 to-emerald-800" />
+              <svg
+                viewBox="0 0 24 24"
+                className="h-5 w-5 text-amber-600"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M12 1l2.4 5.6L20 9l-5.6 2.4L12 17l-2.4-5.6L4 9l5.6-2.4L12 1z" />
+              </svg>
+              <div className="h-[1.5px] flex-1 bg-gradient-to-l from-transparent via-amber-600 to-emerald-800" />
+            </div>
+
+            {/* Lambang Sekolah */}
+            <div className="flex justify-center pt-4">
+              <div className="flex h-32 w-32 items-center justify-center rounded-2xl border-2 border-emerald-800/30 bg-emerald-50/40 p-3 shadow-xs">
+                {settings.logoSekolah ? (
+                  <img
+                    src={settings.logoSekolah}
+                    alt={`Logo ${settings.namaSekolah}`}
+                    className="h-full w-full object-contain"
+                  />
+                ) : (
+                  <svg
+                    viewBox="0 0 64 64"
+                    className="h-24 w-24 text-emerald-800"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
+                    <polygon
+                      points="32,6 39,20 54,22 43,33 46,48 32,41 18,48 21,33 10,22 25,20"
+                      stroke="#065f46"
+                      fill="#ecfdf5"
+                    />
+                    <circle cx="32" cy="29" r="7" stroke="#b45309" strokeWidth="2" />
+                    <path d="M18 54H46" stroke="#b45309" strokeWidth="2.5" strokeLinecap="round" />
+                  </svg>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* BAGIAN TENGAH: JUDUL RESMI RAPORT & IDENTITAS PESERTA DIDIK */}
+          <div className="my-auto space-y-8 py-6">
+            <div className="space-y-2.5">
+              <p className="text-xs font-bold tracking-[0.22em] text-amber-800 uppercase">
+                Laporan Hasil Belajar Peserta Didik
+              </p>
+              <h2 className="text-3xl font-extrabold uppercase tracking-wider text-emerald-950">
+                RAPORT PAI &amp; BUDI PEKERTI
+              </h2>
+              <p className="mx-auto max-w-lg text-sm font-semibold tracking-wide text-slate-700 uppercase">
+                Mata Pelajaran Pendidikan Agama Islam dan Budi Pekerti
+              </p>
+            </div>
+
+            {/* Plakat Nama Peserta Didik */}
+            <div className="mx-auto max-w-lg space-y-3">
+              <p className="text-[11px] font-bold tracking-[0.2em] text-slate-600 uppercase">
+                Nama Peserta Didik :
+              </p>
+              <div className="border-2 border-emerald-900 bg-emerald-50/45 px-6 py-4 shadow-xs">
+                <p className="text-xl font-extrabold uppercase tracking-wide text-slate-950">
+                  {student.namaLengkap}
+                </p>
+              </div>
+              <div className="pt-1 font-mono text-sm font-semibold text-slate-800 tabular-nums">
+                NISN : {student.nisn} &nbsp;|&nbsp; NIS : {student.nis}
+              </div>
+            </div>
+
+            {/* Ringkasan Kelas & Tahun Ajaran */}
+            <div className="mx-auto grid max-w-md grid-cols-3 divide-x divide-emerald-800/25 rounded-md border border-emerald-800/30 bg-slate-50/70 py-3 text-xs">
+              <div className="px-2">
+                <p className="text-[10px] font-semibold text-slate-500 uppercase">Kelas / Rombel</p>
+                <p className="mt-0.5 font-bold text-emerald-950">
+                  Kelas {settings.tingkatKelas}
+                  {settings.rombel}
+                </p>
+              </div>
+              <div className="px-2">
+                <p className="text-[10px] font-semibold text-slate-500 uppercase">Semester</p>
+                <p className="mt-0.5 font-bold text-emerald-950">{settings.semester}</p>
+              </div>
+              <div className="px-2">
+                <p className="text-[10px] font-semibold text-slate-500 uppercase">Tahun Ajaran</p>
+                <p className="mt-0.5 font-bold text-emerald-950 tabular-nums">
+                  {settings.tahunAjaran}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* BAGIAN BAWAH: ALAMAT SEKOLAH RESMI */}
+          <div className="space-y-3 pb-2">
+            <div className="mx-auto flex max-w-md items-center gap-3">
+              <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-amber-600 to-emerald-800" />
+              <span className="text-[10px] font-bold tracking-[0.2em] text-amber-800 uppercase">
+                F4 Resmi
+              </span>
+              <div className="h-[1px] flex-1 bg-gradient-to-l from-transparent via-amber-600 to-emerald-800" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-bold uppercase tracking-wide text-emerald-950">
+                {settings.namaSekolah}
+              </p>
+              <p className="mx-auto max-w-lg text-xs text-slate-700 leading-relaxed">
+                {settings.alamatSekolah}
+              </p>
+              <p className="text-xs font-semibold text-slate-800">
+                {settings.kota} · Tahun Ajaran {settings.tahunAjaran}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+type ReportDocMode = 'isi' | 'jilid' | 'lengkap';
+
 export function ReportView({
   data,
   selectedStudentId,
@@ -434,6 +601,7 @@ export function ReportView({
   onShowToast,
 }: ReportViewProps) {
   const [printAllMode, setPrintAllMode] = useState(false);
+  const [docMode, setDocMode] = useState<ReportDocMode>('isi');
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [previewZoom, setPreviewZoom] = useState(100);
@@ -524,15 +692,21 @@ export function ReportView({
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)/g, '');
+      const prefix =
+        docMode === 'jilid'
+          ? 'Jilid-Raport-PAI'
+          : docMode === 'lengkap'
+            ? 'Raport-Lengkap-PAI'
+            : 'Raport-PAI';
       const filename = printAllMode
-        ? `Raport-PAI-Kelas-${grade}${rombel}-F4.pdf`
-        : `Raport-PAI-${safeName || 'siswa'}-Kelas-${grade}${rombel}-F4.pdf`;
+        ? `${prefix}-Kelas-${grade}${rombel}-F4.pdf`
+        : `${prefix}-${safeName || 'siswa'}-Kelas-${grade}${rombel}-F4.pdf`;
 
       await exportElementsToPdf(sheetElements, filename, 'f4');
       onShowToast(
         printAllMode
-          ? `PDF F4 seluruh raport Kelas ${grade}${rombel} (${sheetElements.length} lembar) berhasil diunduh.`
-          : `PDF F4 raport ${activeStudent.namaLengkap} berhasil diunduh.`
+          ? `PDF F4 (${sheetElements.length} lembar) Kelas ${grade}${rombel} berhasil diunduh.`
+          : `PDF F4 ${docMode === 'jilid' ? 'Jilid Raport' : docMode === 'lengkap' ? 'Jilid & Isi Raport' : 'Raport'} ${activeStudent.namaLengkap} berhasil diunduh.`
       );
     } catch {
       onShowToast('Gagal membuat file PDF. Silakan coba kembali.', 'error');
@@ -603,6 +777,42 @@ export function ReportView({
               <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
                 <button
                   type="button"
+                  onClick={() => setDocMode('isi')}
+                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    docMode === 'isi'
+                      ? 'bg-white text-emerald-800 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Isi Raport
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDocMode('jilid')}
+                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    docMode === 'jilid'
+                      ? 'bg-white text-emerald-800 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Jilid Raport (F4)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDocMode('lengkap')}
+                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    docMode === 'lengkap'
+                      ? 'bg-white text-emerald-800 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Jilid + Isi
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+                <button
+                  type="button"
                   onClick={() => setPrintAllMode(false)}
                   className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                     !printAllMode
@@ -610,7 +820,7 @@ export function ReportView({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  Lihat 1 Raport
+                  1 Siswa
                 </button>
                 <button
                   type="button"
@@ -621,7 +831,7 @@ export function ReportView({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  Semua Raport ({students.length})
+                  Semua ({students.length})
                 </button>
               </div>
             </div>
@@ -643,27 +853,32 @@ export function ReportView({
           </div>
 
           <p className="mt-3 text-xs text-slate-500">
-            Format kertas otomatis <strong>F4 (215 × 330 mm) · 1 Lembar Utuh per Siswa</strong>. Klik{' '}
-            <strong>Pratinjau</strong> untuk memeriksa halaman penuh sebelum mencetak atau klik{' '}
-            <strong>Download PDF</strong>.
+            Format kertas otomatis <strong>F4 (215 × 330 mm) · 1 Lembar Utuh per Halaman</strong>. Pilih{' '}
+            <strong>Jilid Raport (F4)</strong> untuk sampul resmi, atau <strong>Jilid + Isi</strong> untuk mencetak lengkap.
           </p>
         </CardContent>
       </Card>
 
-      {/* Dokumen Raport Resmi (Ukuran F4 1 Lembar Utuh) */}
+      {/* Dokumen Raport Resmi & Jilid Raport (Ukuran F4) */}
       <div ref={sheetsContainerRef} className="space-y-8 overflow-x-auto pb-2">
         {studentsToRender.map((student) => (
-          <article
-            key={student.id}
-            className="raport-sheet print-page-break mx-auto w-[800px] rounded-xl border border-slate-300 bg-white p-7 text-slate-900 shadow-xs"
-          >
-            <RaportSheetBody
-              student={student}
-              record={data.records[student.id]}
-              settings={data.settings}
-              waliKelas={activeWali}
-            />
-          </article>
+          <React.Fragment key={student.id}>
+            {(docMode === 'jilid' || docMode === 'lengkap') && (
+              <article className="raport-sheet raport-cover-sheet print-page-break mx-auto min-h-[1220px] w-[800px] rounded-xl border border-slate-300 bg-white p-7 text-slate-900 shadow-xs">
+                <RaportCoverBody student={student} settings={data.settings} />
+              </article>
+            )}
+            {(docMode === 'isi' || docMode === 'lengkap') && (
+              <article className="raport-sheet print-page-break mx-auto w-[800px] rounded-xl border border-slate-300 bg-white p-7 text-slate-900 shadow-xs">
+                <RaportSheetBody
+                  student={student}
+                  record={data.records[student.id]}
+                  settings={data.settings}
+                  waliKelas={activeWali}
+                />
+              </article>
+            )}
+          </React.Fragment>
         ))}
       </div>
 
@@ -679,14 +894,14 @@ export function ReportView({
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700 bg-slate-900 px-4 py-3 text-white sm:px-6">
             <div className="min-w-0">
               <p className="text-sm font-bold text-white truncate">
-                Pratinjau Raport F4 (215 × 330 mm) —{' '}
+                Pratinjau {docMode === 'jilid' ? 'Jilid Raport' : docMode === 'lengkap' ? 'Jilid & Isi Raport' : 'Raport'} F4 (215 × 330 mm) —{' '}
                 {printAllMode
-                  ? `Semua Siswa (${studentsToRender.length} Lembar)`
+                  ? `Semua Siswa (${studentsToRender.length} Siswa)`
                   : activeStudent.namaLengkap}
               </p>
               <p className="text-xs text-slate-300">
                 Kelas {grade}
-                {rombel} · Semester {data.settings.semester} ({data.settings.tahunAjaran}) · 1 Lembar Utuh per Siswa
+                {rombel} · Semester {data.settings.semester} ({data.settings.tahunAjaran}) · Ukuran F4 (215 × 330 mm)
               </p>
             </div>
 
@@ -761,24 +976,43 @@ export function ReportView({
                 width: 'fit-content',
               }}
             >
-              {studentsToRender.map((student, pageIdx) => (
-                <div key={`preview-${student.id}`} className="w-[800px] space-y-2">
-                  <div className="flex items-center justify-between text-xs text-slate-300 px-1">
-                    <span>
-                      Lembar {pageIdx + 1} dari {studentsToRender.length} · {student.namaLengkap}
-                    </span>
-                    <span>Ukuran F4 (215 × 330 mm) · 1 Lembar Utuh</span>
-                  </div>
+              {studentsToRender.map((student, studentIdx) => (
+                <React.Fragment key={`preview-${student.id}`}>
+                  {(docMode === 'jilid' || docMode === 'lengkap') && (
+                    <div className="w-[800px] space-y-2">
+                      <div className="flex items-center justify-between text-xs text-slate-300 px-1">
+                        <span>
+                          Jilid Raport {studentIdx + 1} · {student.namaLengkap}
+                        </span>
+                        <span>Ukuran F4 (215 × 330 mm) · Sampul Resmi</span>
+                      </div>
 
-                  <div className="min-h-[1220px] rounded-sm bg-white p-8 text-slate-900 shadow-2xl">
-                    <RaportSheetBody
-                      student={student}
-                      record={data.records[student.id]}
-                      settings={data.settings}
-                      waliKelas={activeWali}
-                    />
-                  </div>
-                </div>
+                      <div className="min-h-[1220px] rounded-sm bg-white p-8 text-slate-900 shadow-2xl">
+                        <RaportCoverBody student={student} settings={data.settings} />
+                      </div>
+                    </div>
+                  )}
+
+                  {(docMode === 'isi' || docMode === 'lengkap') && (
+                    <div className="w-[800px] space-y-2">
+                      <div className="flex items-center justify-between text-xs text-slate-300 px-1">
+                        <span>
+                          Isi Raport {studentIdx + 1} · {student.namaLengkap}
+                        </span>
+                        <span>Ukuran F4 (215 × 330 mm) · 1 Lembar Utuh</span>
+                      </div>
+
+                      <div className="min-h-[1220px] rounded-sm bg-white p-8 text-slate-900 shadow-2xl">
+                        <RaportSheetBody
+                          student={student}
+                          record={data.records[student.id]}
+                          settings={data.settings}
+                          waliKelas={activeWali}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </React.Fragment>
               ))}
             </div>
           </div>

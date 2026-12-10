@@ -32,6 +32,7 @@ export interface SchoolSettings {
   tanggalRaport: string;
   tingkatKelas: GradeLevel;
   rombel: RombelType;
+  kktp: number;
 }
 
 export interface Student {

@@ -152,6 +152,16 @@ export default function App() {
     }));
   };
 
+  const handleChangeKktp = (nextKktp: number) => {
+    setData((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        kktp: nextKktp,
+      },
+    }));
+  };
+
   const handleAddStudent = (studentInput: Omit<Student, 'id' | 'kelas' | 'rombel'>) => {
     const id = `siswa-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const newStudent: Student = {
@@ -511,8 +521,10 @@ export default function App() {
                 records={data.records}
                 gradeLevel={activeGrade}
                 rombel={activeRombel}
+                kktp={data.settings.kktp}
                 waliKelasPerGrade={data.settings.waliKelasPerGrade}
                 onChangeClass={handleChangeClass}
+                onChangeKktp={handleChangeKktp}
                 selectedStudentId={selectedStudentId}
                 onSelectStudentId={setSelectedStudentId}
                 onUpdateRecord={handleUpdateRecord}

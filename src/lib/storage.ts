@@ -103,8 +103,15 @@ function normalizeSettings(rawSettings: Partial<SchoolSettings> | undefined): Sc
   }
 
   const activeWali = waliKelasPerGrade[mergedBase.tingkatKelas];
+  const rawKktp = Number(rawSettings?.kktp);
+  const validKktp =
+    Number.isFinite(rawKktp) && rawKktp >= 0 && rawKktp <= 100
+      ? Math.round(rawKktp)
+      : DEFAULT_SCHOOL_SETTINGS.kktp;
+
   return {
     ...mergedBase,
+    kktp: validKktp,
     waliKelasPerGrade,
     namaWaliKelas: activeWali.nama,
     nipWaliKelas: activeWali.nip,
@@ -368,7 +375,7 @@ export function exportRecapCsv(data: RaportAppData): void {
     const ski = rec && includeSki ? calculateElementAverage(rec.elements.ski) : null;
     const finalScore = rec ? calculateFinalScore(rec.elements, grade) : null;
     const pred = getPredicate(finalScore);
-    const status = getMasteryStatus(finalScore);
+    const status = getMasteryStatus(finalScore, data.settings.kktp);
 
     return [
       String(index + 1),

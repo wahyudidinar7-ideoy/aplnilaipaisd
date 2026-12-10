@@ -98,6 +98,24 @@
     break-after: auto;
   }
 
+  @page f4-landscape {
+    size: 330mm 215mm;
+    margin: 10mm 12mm;
+  }
+
+  .recap-f4-print-root {
+    page: f4-landscape;
+  }
+
+  .recap-f4-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    min-height: 0 !important;
+  }
+
   .raport-sheet {
     box-shadow: none !important;
     border: none !important;
@@ -106,5 +124,16 @@
     max-width: 100% !important;
     width: 100% !important;
     min-height: 0 !important;
+  }
+
+  .raport-cover-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    height: 298mm !important;
+    min-height: 298mm !important;
   }
 }

@@ -141,9 +141,12 @@ export function getPredicate(score: number | null): PredicateInfo {
   return { letter: 'D', label: 'Perlu Bimbingan' };
 }
 
-export function getMasteryStatus(score: number | null): 'Tuntas' | 'Belum Tuntas' | 'Belum Dinilai' {
+export function getMasteryStatus(
+  score: number | null,
+  kktp: number = KKTP_THRESHOLD
+): 'Tuntas' | 'Belum Tuntas' | 'Belum Dinilai' {
   if (score === null) return 'Belum Dinilai';
-  return score >= KKTP_THRESHOLD ? 'Tuntas' : 'Belum Tuntas';
+  return score >= kktp ? 'Tuntas' : 'Belum Tuntas';
 }
 
 export function generateAutoDescriptions(
