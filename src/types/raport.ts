@@ -7,6 +7,13 @@ export type AttitudePredicate = 'Sangat Baik' | 'Baik' | 'Cukup' | 'Perlu Bimbin
 export type ElementKey = 'quranHadis' | 'aqidah' | 'akhlak' | 'fikih' | 'ski';
 export type AssessmentComponentKey = 'sumatif1' | 'sumatif2' | 'sts' | 'sas' | 'tugas';
 
+export interface WaliKelasInfo {
+  nama: string;
+  nip: string;
+}
+
+export type WaliKelasMap = Record<GradeLevel, WaliKelasInfo>;
+
 export interface SchoolSettings {
   namaSekolah: string;
   npsn: string;
@@ -18,6 +25,7 @@ export interface SchoolSettings {
   nipGuruPai: string;
   namaWaliKelas: string;
   nipWaliKelas: string;
+  waliKelasPerGrade: WaliKelasMap;
   tahunAjaran: string;
   semester: SemesterType;
   kota: string;
@@ -33,6 +41,8 @@ export interface Student {
   namaLengkap: string;
   jenisKelamin: GenderType;
   tempatTanggalLahir: string;
+  kelas: GradeLevel;
+  rombel: RombelType;
 }
 
 export interface ElementScores {

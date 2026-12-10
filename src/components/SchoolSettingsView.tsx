@@ -256,13 +256,13 @@ export function SchoolSettingsView({
             <div>
               <p className="font-semibold">
                 {form.tingkatKelas <= 2
-                  ? 'Mode Kelas 1–2 Aktif (3 Elemen PAI & BP)'
-                  : 'Mode Kelas 3–6 Aktif (4 Elemen Lengkap PAI & BP)'}
+                  ? 'Mode Kelas 1–2 Aktif (Tanpa Elemen SKI)'
+                  : 'Mode Kelas 3–6 Aktif (Semua Elemen Termasuk SKI)'}
               </p>
               <p className="mt-0.5 text-slate-700">
                 {form.tingkatKelas <= 2
                   ? 'Untuk Kelas 1 dan 2, elemen Sejarah Kebudayaan Islam (SKI) otomatis disembunyikan dari perhitungan nilai dan ditampilkan "-" pada raport.'
-                  : 'Untuk Kelas 3 sampai 6, seluruh 4 elemen Kurikulum Merdeka (Al-Qur\'an Hadis, Aqidah Akhlak, Fikih, dan SKI) aktif dinilai.'}
+                  : 'Untuk Kelas 3 sampai 6, seluruh elemen Kurikulum Merdeka (Al-Qur\'an Hadis, Aqidah, Akhlak, Fikih, dan SKI) aktif dinilai.'}
               </p>
             </div>
           </div>
@@ -273,78 +273,148 @@ export function SchoolSettingsView({
         <CardHeader>
           <CardTitle>Pejabat Penandatangan &amp; Tanggal Raport</CardTitle>
           <CardDescription>
-            Nama dan NIP berikut digunakan pada bagian pengesahan raport di akhir halaman cetak.
+            Nama dan NIP Kepala Sekolah, Guru PAI, serta Wali Kelas 1 sampai Kelas 6 untuk pengesahan raport masing-masing kelas.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="namaKepalaSekolah">Nama Kepala Sekolah</Label>
-            <Input
-              id="namaKepalaSekolah"
-              value={form.namaKepalaSekolah}
-              onChange={(e) => handleChange('namaKepalaSekolah', e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="nipKepalaSekolah">NIP Kepala Sekolah</Label>
-            <Input
-              id="nipKepalaSekolah"
-              value={form.nipKepalaSekolah}
-              onChange={(e) => handleChange('nipKepalaSekolah', e.target.value)}
-            />
+        <CardContent className="space-y-6">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="namaKepalaSekolah">Nama Kepala Sekolah</Label>
+              <Input
+                id="namaKepalaSekolah"
+                value={form.namaKepalaSekolah}
+                onChange={(e) => handleChange('namaKepalaSekolah', e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="nipKepalaSekolah">NIP Kepala Sekolah</Label>
+              <Input
+                id="nipKepalaSekolah"
+                value={form.nipKepalaSekolah}
+                onChange={(e) => handleChange('nipKepalaSekolah', e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="namaGuruPai">Nama Guru PAI &amp; BP</Label>
+              <Input
+                id="namaGuruPai"
+                value={form.namaGuruPai}
+                onChange={(e) => handleChange('namaGuruPai', e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="nipGuruPai">NIP Guru PAI &amp; BP</Label>
+              <Input
+                id="nipGuruPai"
+                value={form.nipGuruPai}
+                onChange={(e) => handleChange('nipGuruPai', e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="kota">Kota / Kabupaten Penetapan</Label>
+              <Input
+                id="kota"
+                value={form.kota}
+                onChange={(e) => handleChange('kota', e.target.value)}
+                placeholder="Contoh: Depok"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="tanggalRaport">Tanggal Raport</Label>
+              <Input
+                id="tanggalRaport"
+                value={form.tanggalRaport}
+                onChange={(e) => handleChange('tanggalRaport', e.target.value)}
+                placeholder="Contoh: 20 Desember 2025"
+              />
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="namaGuruPai">Nama Guru PAI &amp; BP</Label>
-            <Input
-              id="namaGuruPai"
-              value={form.namaGuruPai}
-              onChange={(e) => handleChange('namaGuruPai', e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="nipGuruPai">NIP Guru PAI &amp; BP</Label>
-            <Input
-              id="nipGuruPai"
-              value={form.nipGuruPai}
-              onChange={(e) => handleChange('nipGuruPai', e.target.value)}
-            />
-          </div>
+          {/* Input Sekaligus Guru Wali Kelas 1 s.d. Kelas 6 */}
+          <div className="space-y-3 border-t border-slate-100 pt-5">
+            <div>
+              <h4 className="text-sm font-semibold text-slate-900">
+                Daftar Guru Wali Kelas (Kelas 1 sampai Kelas 6)
+              </h4>
+              <p className="text-xs text-slate-600">
+                Isi nama dan NIP wali kelas untuk setiap jenjang kelas sekaligus. Raport akan otomatis memakai nama wali kelas sesuai kelas siswa.
+              </p>
+            </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="namaWaliKelas">Nama Wali Kelas</Label>
-            <Input
-              id="namaWaliKelas"
-              value={form.namaWaliKelas}
-              onChange={(e) => handleChange('namaWaliKelas', e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="nipWaliKelas">NIP Wali Kelas</Label>
-            <Input
-              id="nipWaliKelas"
-              value={form.nipWaliKelas}
-              onChange={(e) => handleChange('nipWaliKelas', e.target.value)}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="kota">Kota / Kabupaten Penetapan</Label>
-            <Input
-              id="kota"
-              value={form.kota}
-              onChange={(e) => handleChange('kota', e.target.value)}
-              placeholder="Contoh: Depok"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="tanggalRaport">Tanggal Raport</Label>
-            <Input
-              id="tanggalRaport"
-              value={form.tanggalRaport}
-              onChange={(e) => handleChange('tanggalRaport', e.target.value)}
-              placeholder="Contoh: 20 Desember 2025"
-            />
+            <div className="overflow-x-auto rounded-lg border border-slate-200">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700">
+                  <tr>
+                    <th className="px-4 py-3 w-28">Kelas</th>
+                    <th className="px-4 py-3">Nama Guru Wali Kelas</th>
+                    <th className="px-4 py-3">NIP Wali Kelas</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 bg-white">
+                  {([1, 2, 3, 4, 5, 6] as GradeLevel[]).map((gradeNum) => {
+                    const waliInfo = form.waliKelasPerGrade[gradeNum] ?? { nama: '', nip: '' };
+                    const isCurrentGrade = form.tingkatKelas === gradeNum;
+                    return (
+                      <tr
+                        key={gradeNum}
+                        className={isCurrentGrade ? 'bg-emerald-50/40' : undefined}
+                      >
+                        <td className="px-4 py-2.5 font-semibold text-slate-900 whitespace-nowrap">
+                          Wali Kelas {gradeNum}
+                        </td>
+                        <td className="px-4 py-2">
+                          <Input
+                            aria-label={`Nama Wali Kelas ${gradeNum}`}
+                            value={waliInfo.nama}
+                            onChange={(e) => {
+                              const nextNama = e.target.value;
+                              setForm((prev) => {
+                                const nextMap = {
+                                  ...prev.waliKelasPerGrade,
+                                  [gradeNum]: { ...waliInfo, nama: nextNama },
+                                };
+                                return {
+                                  ...prev,
+                                  waliKelasPerGrade: nextMap,
+                                  namaWaliKelas:
+                                    prev.tingkatKelas === gradeNum ? nextNama : prev.namaWaliKelas,
+                                };
+                              });
+                            }}
+                            placeholder={`Nama Wali Kelas ${gradeNum}`}
+                          />
+                        </td>
+                        <td className="px-4 py-2">
+                          <Input
+                            aria-label={`NIP Wali Kelas ${gradeNum}`}
+                            value={waliInfo.nip}
+                            onChange={(e) => {
+                              const nextNip = e.target.value;
+                              setForm((prev) => {
+                                const nextMap = {
+                                  ...prev.waliKelasPerGrade,
+                                  [gradeNum]: { ...waliInfo, nip: nextNip },
+                                };
+                                return {
+                                  ...prev,
+                                  waliKelasPerGrade: nextMap,
+                                  nipWaliKelas:
+                                    prev.tingkatKelas === gradeNum ? nextNip : prev.nipWaliKelas,
+                                };
+                              });
+                            }}
+                            placeholder="NIP / -"
+                            className="font-mono text-xs tabular-nums"
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </CardContent>
       </Card>

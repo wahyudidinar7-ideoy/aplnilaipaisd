@@ -2,11 +2,22 @@ import { generateAutoDescriptions } from '@/src/lib/raport-calc';
 import type {
   GradeLevel,
   RaportAppData,
+  RombelType,
   SchoolSettings,
   Student,
   StudentAcademicRecord,
   StudentElementsMap,
+  WaliKelasMap,
 } from '@/src/types/raport';
+
+export const DEFAULT_WALI_KELAS_MAP: WaliKelasMap = {
+  1: { nama: 'Siti Nurjanah, S.Pd.', nip: '198802142015032003' },
+  2: { nama: 'Dewi Kartika, S.Pd.', nip: '198905192016032005' },
+  3: { nama: 'Bambang Hermawan, S.Pd.', nip: '198511082014021001' },
+  4: { nama: 'Ratna Sari Dewi, S.Pd.', nip: '199003212019032008' },
+  5: { nama: 'Hendra Wijaya, S.Pd.', nip: '198707102015021004' },
+  6: { nama: 'Nurul Hidayah, S.Pd., M.Pd.', nip: '198309252010012009' },
+};
 
 export const DEFAULT_SCHOOL_SETTINGS: SchoolSettings = {
   namaSekolah: 'SD Negeri Harapan Bangsa 01',
@@ -17,8 +28,9 @@ export const DEFAULT_SCHOOL_SETTINGS: SchoolSettings = {
   nipKepalaSekolah: '197204151996032004',
   namaGuruPai: 'Ahmad Hidayat, S.Pd.I.',
   nipGuruPai: '198608122014021002',
-  namaWaliKelas: 'Ratna Sari Dewi, S.Pd.',
-  nipWaliKelas: '199003212019032008',
+  namaWaliKelas: DEFAULT_WALI_KELAS_MAP[4].nama,
+  nipWaliKelas: DEFAULT_WALI_KELAS_MAP[4].nip,
+  waliKelasPerGrade: DEFAULT_WALI_KELAS_MAP,
   tahunAjaran: '2025/2026',
   semester: 'Ganjil',
   kota: 'Depok',
@@ -74,6 +86,8 @@ export const SAMPLE_STUDENTS_KELAS_4: Student[] = [
     namaLengkap: 'Ahmad Fauzan',
     jenisKelamin: 'L',
     tempatTanggalLahir: 'Depok, 12 Maret 2015',
+    kelas: 4,
+    rombel: 'A',
   },
   {
     id: 'siswa-sample-2',
@@ -82,6 +96,8 @@ export const SAMPLE_STUDENTS_KELAS_4: Student[] = [
     namaLengkap: 'Siti Aisyah Nurhaliza',
     jenisKelamin: 'P',
     tempatTanggalLahir: 'Jakarta, 24 Juli 2015',
+    kelas: 4,
+    rombel: 'A',
   },
   {
     id: 'siswa-sample-3',
@@ -90,6 +106,8 @@ export const SAMPLE_STUDENTS_KELAS_4: Student[] = [
     namaLengkap: 'Budi Santoso',
     jenisKelamin: 'L',
     tempatTanggalLahir: 'Bogor, 05 November 2015',
+    kelas: 4,
+    rombel: 'A',
   },
   {
     id: 'siswa-sample-4',
@@ -98,6 +116,8 @@ export const SAMPLE_STUDENTS_KELAS_4: Student[] = [
     namaLengkap: 'Zahra Putri Ramadhani',
     jenisKelamin: 'P',
     tempatTanggalLahir: 'Depok, 18 Agustus 2015',
+    kelas: 4,
+    rombel: 'A',
   },
   {
     id: 'siswa-sample-5',
@@ -106,8 +126,50 @@ export const SAMPLE_STUDENTS_KELAS_4: Student[] = [
     namaLengkap: 'Muhammad Rizky Pratama',
     jenisKelamin: 'L',
     tempatTanggalLahir: 'Bekasi, 09 Januari 2016',
+    kelas: 4,
+    rombel: 'A',
   },
 ];
+
+export function createSampleForClass(
+  grade: GradeLevel,
+  rombel: RombelType
+): { students: Student[]; records: Record<string, StudentAcademicRecord> } {
+  if (grade === 4 && rombel === 'A') {
+    return {
+      students: SAMPLE_STUDENTS_KELAS_4,
+      records: createSampleRecords(4),
+    };
+  }
+
+  const baseRecords = createSampleRecords(grade);
+  const birthYear = 2025 - (grade + 6);
+  const sampleStudents: Student[] = [];
+  const sampleRecords: Record<string, StudentAcademicRecord> = {};
+
+  SAMPLE_STUDENTS_KELAS_4.forEach((template, idx) => {
+    const id = `siswa-sample-${grade}${rombel}-${idx + 1}`;
+    const nisPrefix = `${grade}${rombel === 'A' ? '1' : rombel === 'B' ? '2' : '3'}`;
+    const student: Student = {
+      ...template,
+      id,
+      nisn: `01${birthYear % 100}829${grade}${idx + 1}`,
+      nis: `24${nisPrefix}0${idx + 1}`,
+      tempatTanggalLahir: template.tempatTanggalLahir.replace(/2015|2016/, String(birthYear)),
+      kelas: grade,
+      rombel,
+    };
+    const templateRecord = baseRecords[template.id];
+    const clonedRecord: StudentAcademicRecord = {
+      ...templateRecord,
+      studentId: id,
+    };
+    sampleStudents.push(student);
+    sampleRecords[id] = clonedRecord;
+  });
+
+  return { students: sampleStudents, records: sampleRecords };
+}
 
 export function createSampleRecords(grade: GradeLevel = 4): Record<string, StudentAcademicRecord> {
   const presets: Record<

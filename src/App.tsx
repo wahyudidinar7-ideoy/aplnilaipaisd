@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   BookOpenCheck,
@@ -22,8 +22,7 @@ import { Button } from '@/src/components/ui/button';
 import { generateAutoDescriptions } from '@/src/lib/raport-calc';
 import {
   createDefaultStudentRecord,
-  createSampleRecords,
-  SAMPLE_STUDENTS_KELAS_4,
+  createSampleForClass,
 } from '@/src/lib/sample-data';
 import {
   loadAppData,
@@ -31,8 +30,10 @@ import {
   validateAndParseBackupJson,
 } from '@/src/lib/storage';
 import type {
+  GradeLevel,
   NavSection,
   RaportAppData,
+  RombelType,
   SchoolSettings,
   Student,
   StudentAcademicRecord,
@@ -64,21 +65,45 @@ const SECTION_TITLES: Record<NavSection, string> = {
 export default function App() {
   const [data, setData] = useState<RaportAppData>(() => loadAppData());
   const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
-  const [selectedStudentId, setSelectedStudentId] = useState<string>(
-    () => loadAppData().students[0]?.id ?? ''
-  );
+  const [selectedStudentId, setSelectedStudentId] = useState<string>(() => {
+    const initial = loadAppData();
+    return (
+      initial.students.find(
+        (s) =>
+          s.kelas === initial.settings.tingkatKelas &&
+          s.rombel === initial.settings.rombel
+      )?.id ?? ''
+    );
+  });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
+
+  const activeGrade = data.settings.tingkatKelas;
+  const activeRombel = data.settings.rombel;
+
+  const classStudents = useMemo(
+    () =>
+      data.students.filter(
+        (s) => s.kelas === activeGrade && s.rombel === activeRombel
+      ),
+    [data.students, activeGrade, activeRombel]
+  );
 
   useEffect(() => {
     saveAppData(data);
   }, [data]);
 
   useEffect(() => {
-    if (data.students.length > 0 && !data.students.some((s) => s.id === selectedStudentId)) {
-      setSelectedStudentId(data.students[0].id);
+    if (classStudents.length === 0) {
+      if (selectedStudentId !== '') {
+        setSelectedStudentId('');
+      }
+      return;
     }
-  }, [data.students, selectedStudentId]);
+    if (!classStudents.some((s) => s.id === selectedStudentId)) {
+      setSelectedStudentId(classStudents[0].id);
+    }
+  }, [classStudents, selectedStudentId]);
 
   useEffect(() => {
     if (!toast) return;
@@ -95,16 +120,46 @@ export default function App() {
     setMobileMenuOpen(false);
   };
 
+  const handleChangeClass = (grade: GradeLevel, rombel: RombelType) => {
+    setData((prev) => {
+      const wali = prev.settings.waliKelasPerGrade?.[grade];
+      return {
+        ...prev,
+        settings: {
+          ...prev.settings,
+          tingkatKelas: grade,
+          rombel,
+          namaWaliKelas: wali?.nama ?? prev.settings.namaWaliKelas,
+          nipWaliKelas: wali?.nip ?? prev.settings.nipWaliKelas,
+        },
+      };
+    });
+    const firstInClass = data.students.find(
+      (s) => s.kelas === grade && s.rombel === rombel
+    );
+    setSelectedStudentId(firstInClass?.id ?? '');
+  };
+
   const handleSaveSettings = (nextSettings: SchoolSettings) => {
+    const activeWali = nextSettings.waliKelasPerGrade?.[nextSettings.tingkatKelas];
     setData((prev) => ({
       ...prev,
-      settings: nextSettings,
+      settings: {
+        ...nextSettings,
+        namaWaliKelas: activeWali?.nama ?? nextSettings.namaWaliKelas,
+        nipWaliKelas: activeWali?.nip ?? nextSettings.nipWaliKelas,
+      },
     }));
   };
 
-  const handleAddStudent = (studentInput: Omit<Student, 'id'>) => {
+  const handleAddStudent = (studentInput: Omit<Student, 'id' | 'kelas' | 'rombel'>) => {
     const id = `siswa-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    const newStudent: Student = { ...studentInput, id };
+    const newStudent: Student = {
+      ...studentInput,
+      id,
+      kelas: activeGrade,
+      rombel: activeRombel,
+    };
     const newRecord = createDefaultStudentRecord(id);
 
     setData((prev) => ({
@@ -139,6 +194,8 @@ export default function App() {
     const newStudents: Student[] = importedList.map((item, idx) => ({
       ...item,
       id: `siswa-${baseTime}-${idx}`,
+      kelas: item.kelas ?? activeGrade,
+      rombel: item.rombel ?? activeRombel,
     }));
 
     setData((prev) => {
@@ -159,12 +216,15 @@ export default function App() {
   };
 
   const handleLoadSampleStudents = () => {
+    const { students: sampleStudents, records: sampleRecords } = createSampleForClass(
+      activeGrade,
+      activeRombel
+    );
     setData((prev) => {
-      const sampleRecords = createSampleRecords(prev.settings.tingkatKelas);
       const existingIds = new Set(prev.students.map((s) => s.id));
       const mergedStudents = [
         ...prev.students,
-        ...SAMPLE_STUDENTS_KELAS_4.filter((s) => !existingIds.has(s.id)),
+        ...sampleStudents.filter((s) => !existingIds.has(s.id)),
       ];
       return {
         ...prev,
@@ -172,15 +232,30 @@ export default function App() {
         records: { ...sampleRecords, ...prev.records },
       };
     });
-    setSelectedStudentId(SAMPLE_STUDENTS_KELAS_4[0].id);
+    if (sampleStudents[0]) {
+      setSelectedStudentId(sampleStudents[0].id);
+    }
   };
 
   const handleResetAllStudents = () => {
-    setData((prev) => ({
-      ...prev,
-      students: [],
-      records: {},
-    }));
+    setData((prev) => {
+      const removedIds = new Set(
+        prev.students
+          .filter((s) => s.kelas === activeGrade && s.rombel === activeRombel)
+          .map((s) => s.id)
+      );
+      const nextRecords = { ...prev.records };
+      for (const id of removedIds) {
+        delete nextRecords[id];
+      }
+      return {
+        ...prev,
+        students: prev.students.filter(
+          (s) => !(s.kelas === activeGrade && s.rombel === activeRombel)
+        ),
+        records: nextRecords,
+      };
+    });
     setSelectedStudentId('');
   };
 
@@ -197,8 +272,10 @@ export default function App() {
   const handleGenerateAllDescriptions = () => {
     setData((prev) => {
       const grade = prev.settings.tingkatKelas;
+      const rombel = prev.settings.rombel;
       const nextRecords: Record<string, StudentAcademicRecord> = { ...prev.records };
       for (const student of prev.students) {
+        if (student.kelas !== grade || student.rombel !== rombel) continue;
         const currentRec = nextRecords[student.id] ?? createDefaultStudentRecord(student.id);
         const generated = generateAutoDescriptions(student.namaLengkap, currentRec, grade);
         if (generated.deskripsiUmum) {
@@ -224,7 +301,12 @@ export default function App() {
       };
     }
     setData(parsed);
-    setSelectedStudentId(parsed.students[0]?.id ?? '');
+    const firstInActiveClass = parsed.students.find(
+      (s) =>
+        s.kelas === parsed.settings.tingkatKelas &&
+        s.rombel === parsed.settings.rombel
+    );
+    setSelectedStudentId(firstInActiveClass?.id ?? '');
     return {
       ok: true,
       message: `Data berhasil dipulihkan (${parsed.students.length} siswa).`,
@@ -241,7 +323,7 @@ export default function App() {
     handleNavigate('grades');
   };
 
-  const gradeLabel = `Kelas ${data.settings.tingkatKelas}${data.settings.rombel}`;
+  const gradeLabel = `Kelas ${activeGrade}${activeRombel}`;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex">
@@ -317,8 +399,10 @@ export default function App() {
           <p className="font-semibold text-slate-900 truncate">
             {gradeLabel} · {data.settings.semester}
           </p>
-          <p className="truncate">{data.students.length} siswa tersimpan</p>
-          <p className="text-[11px] text-slate-500">Penyimpanan lokal browser aktif</p>
+          <p className="truncate">
+            {classStudents.length} siswa di {gradeLabel}
+          </p>
+          <p className="text-[11px] text-slate-500">Total sekolah: {data.students.length} siswa</p>
         </div>
       </aside>
 
@@ -395,6 +479,7 @@ export default function App() {
             {activeSection === 'dashboard' && (
               <DashboardView
                 data={data}
+                onChangeClass={handleChangeClass}
                 onNavigate={handleNavigate}
                 onOpenReportForStudent={handleOpenReportForStudent}
                 onRestoreBackup={handleRestoreBackup}
@@ -404,8 +489,11 @@ export default function App() {
 
             {activeSection === 'students' && (
               <StudentsView
-                students={data.students}
-                gradeLabel={gradeLabel}
+                students={classStudents}
+                gradeLevel={activeGrade}
+                rombel={activeRombel}
+                waliKelasPerGrade={data.settings.waliKelasPerGrade}
+                onChangeClass={handleChangeClass}
                 onAddStudent={handleAddStudent}
                 onUpdateStudent={handleUpdateStudent}
                 onDeleteStudent={handleDeleteStudent}
@@ -419,9 +507,12 @@ export default function App() {
 
             {activeSection === 'grades' && (
               <GradesView
-                students={data.students}
+                students={classStudents}
                 records={data.records}
-                gradeLevel={data.settings.tingkatKelas}
+                gradeLevel={activeGrade}
+                rombel={activeRombel}
+                waliKelasPerGrade={data.settings.waliKelasPerGrade}
+                onChangeClass={handleChangeClass}
                 selectedStudentId={selectedStudentId}
                 onSelectStudentId={setSelectedStudentId}
                 onUpdateRecord={handleUpdateRecord}
@@ -435,6 +526,7 @@ export default function App() {
             {activeSection === 'recap' && (
               <RecapView
                 data={data}
+                onChangeClass={handleChangeClass}
                 onOpenReport={handleOpenReportForStudent}
                 onOpenGrades={handleOpenGradesForStudent}
                 onRestoreBackup={handleRestoreBackup}
@@ -446,6 +538,7 @@ export default function App() {
               <ReportView
                 data={data}
                 selectedStudentId={selectedStudentId}
+                onChangeClass={handleChangeClass}
                 onSelectStudentId={setSelectedStudentId}
                 onNavigate={handleNavigate}
                 onShowToast={showToast}

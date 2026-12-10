@@ -10,6 +10,7 @@ import {
   Users,
   Wand2,
 } from 'lucide-react';
+import { ClassSelectorBar } from '@/src/components/ClassSelectorBar';
 import { Button } from '@/src/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/src/components/ui/card';
 import { Input } from '@/src/components/ui/input';
@@ -34,14 +35,19 @@ import type {
   ElementKey,
   GradeLevel,
   NavSection,
+  RombelType,
   Student,
   StudentAcademicRecord,
+  WaliKelasMap,
 } from '@/src/types/raport';
 
 interface GradesViewProps {
   students: Student[];
   records: Record<string, StudentAcademicRecord>;
   gradeLevel: GradeLevel;
+  rombel: RombelType;
+  waliKelasPerGrade: WaliKelasMap;
+  onChangeClass: (grade: GradeLevel, rombel: RombelType) => void;
   selectedStudentId: string;
   onSelectStudentId: (studentId: string) => void;
   onUpdateRecord: (studentId: string, updated: StudentAcademicRecord) => void;
@@ -72,6 +78,9 @@ export function GradesView({
   students,
   records,
   gradeLevel,
+  rombel,
+  waliKelasPerGrade,
+  onChangeClass,
   selectedStudentId,
   onSelectStudentId,
   onUpdateRecord,
@@ -95,20 +104,31 @@ export function GradesView({
 
   if (!activeStudent || !activeRecord) {
     return (
-      <Card>
-        <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-          <Users className="h-10 w-10 text-slate-300" />
-          <h3 className="mt-3 text-base font-semibold text-slate-800">
-            Belum Ada Siswa Untuk Dinilai
-          </h3>
-          <p className="mt-1 max-w-md text-sm text-slate-600">
-            Tambahkan data siswa terlebih dahulu di menu Data Siswa atau muat 5 siswa contoh untuk langsung mencoba input nilai.
-          </p>
-          <Button className="mt-5" onClick={() => onNavigate('students')}>
-            Buka Menu Data Siswa
-          </Button>
-        </CardContent>
-      </Card>
+      <div className="space-y-6">
+        <ClassSelectorBar
+          tingkatKelas={gradeLevel}
+          rombel={rombel}
+          studentCount={students.length}
+          waliKelasPerGrade={waliKelasPerGrade}
+          onChangeClass={onChangeClass}
+        />
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+            <Users className="h-10 w-10 text-slate-300" />
+            <h3 className="mt-3 text-base font-semibold text-slate-800">
+              Belum Ada Siswa di Kelas {gradeLevel}
+              {rombel}
+            </h3>
+            <p className="mt-1 max-w-md text-sm text-slate-600">
+              Tambahkan data siswa untuk Kelas {gradeLevel}
+              {rombel} di menu Data Siswa atau muat 5 siswa contoh.
+            </p>
+            <Button className="mt-5" onClick={() => onNavigate('students')}>
+              Buka Menu Data Siswa
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
@@ -233,6 +253,14 @@ export function GradesView({
 
   return (
     <div className="space-y-6">
+      <ClassSelectorBar
+        tingkatKelas={gradeLevel}
+        rombel={rombel}
+        studentCount={students.length}
+        waliKelasPerGrade={waliKelasPerGrade}
+        onChangeClass={onChangeClass}
+      />
+
       {/* Bar Pilih Siswa & Aksi Global */}
       <Card>
         <CardContent className="p-5">

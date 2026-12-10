@@ -9,12 +9,17 @@ import {
   createDefaultStudentRecord,
   createInitialAppData,
   DEFAULT_SCHOOL_SETTINGS,
+  DEFAULT_WALI_KELAS_MAP,
 } from '@/src/lib/sample-data';
 import type {
   GenderType,
+  GradeLevel,
   RaportAppData,
+  RombelType,
+  SchoolSettings,
   Student,
   StudentAcademicRecord,
+  WaliKelasMap,
 } from '@/src/types/raport';
 
 const STORAGE_KEY = 'eraport_pai_sd_kurikulum_merdeka_v1';
@@ -76,6 +81,61 @@ function normalizeExtracurriculars(
   return result;
 }
 
+function normalizeSettings(rawSettings: Partial<SchoolSettings> | undefined): SchoolSettings {
+  const mergedBase = { ...DEFAULT_SCHOOL_SETTINGS, ...(rawSettings ?? {}) };
+  const rawMap = rawSettings?.waliKelasPerGrade as Partial<WaliKelasMap> | undefined;
+  const waliKelasPerGrade: WaliKelasMap = {
+    1: { ...DEFAULT_WALI_KELAS_MAP[1], ...(rawMap?.[1] ?? {}) },
+    2: { ...DEFAULT_WALI_KELAS_MAP[2], ...(rawMap?.[2] ?? {}) },
+    3: { ...DEFAULT_WALI_KELAS_MAP[3], ...(rawMap?.[3] ?? {}) },
+    4: { ...DEFAULT_WALI_KELAS_MAP[4], ...(rawMap?.[4] ?? {}) },
+    5: { ...DEFAULT_WALI_KELAS_MAP[5], ...(rawMap?.[5] ?? {}) },
+    6: { ...DEFAULT_WALI_KELAS_MAP[6], ...(rawMap?.[6] ?? {}) },
+  };
+
+  // Jika data lama belum punya waliKelasPerGrade, warisi namaWaliKelas/nipWaliKelas untuk tingkatKelas aktif
+  if (!rawSettings?.waliKelasPerGrade && (rawSettings?.namaWaliKelas || rawSettings?.nipWaliKelas)) {
+    const activeGrade = mergedBase.tingkatKelas;
+    waliKelasPerGrade[activeGrade] = {
+      nama: rawSettings.namaWaliKelas || waliKelasPerGrade[activeGrade].nama,
+      nip: rawSettings.nipWaliKelas || waliKelasPerGrade[activeGrade].nip,
+    };
+  }
+
+  const activeWali = waliKelasPerGrade[mergedBase.tingkatKelas];
+  return {
+    ...mergedBase,
+    waliKelasPerGrade,
+    namaWaliKelas: activeWali.nama,
+    nipWaliKelas: activeWali.nip,
+  };
+}
+
+function normalizeStudent(
+  raw: Partial<Student>,
+  fallbackGrade: GradeLevel,
+  fallbackRombel: RombelType
+): Student {
+  const kelasNum = Number(raw.kelas);
+  const validKelas: GradeLevel =
+    kelasNum >= 1 && kelasNum <= 6 ? (kelasNum as GradeLevel) : fallbackGrade;
+  const validRombel: RombelType =
+    raw.rombel === 'A' || raw.rombel === 'B' || raw.rombel === 'C'
+      ? raw.rombel
+      : fallbackRombel;
+
+  return {
+    id: String(raw.id ?? ''),
+    nisn: String(raw.nisn ?? '-'),
+    nis: String(raw.nis ?? '-'),
+    namaLengkap: String(raw.namaLengkap ?? ''),
+    jenisKelamin: raw.jenisKelamin === 'P' ? 'P' : 'L',
+    tempatTanggalLahir: String(raw.tempatTanggalLahir ?? '-'),
+    kelas: validKelas,
+    rombel: validRombel,
+  };
+}
+
 export function loadAppData(): RaportAppData {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -85,8 +145,12 @@ export function loadAppData(): RaportAppData {
       return initial;
     }
     const parsed = JSON.parse(raw) as Partial<RaportAppData>;
-    const settings = { ...DEFAULT_SCHOOL_SETTINGS, ...(parsed.settings ?? {}) };
-    const students = Array.isArray(parsed.students) ? parsed.students : [];
+    const settings = normalizeSettings(parsed.settings);
+    const students: Student[] = Array.isArray(parsed.students)
+      ? (parsed.students as Partial<Student>[])
+          .filter((s): s is Student => Boolean(s && s.id && s.namaLengkap))
+          .map((s) => normalizeStudent(s, settings.tingkatKelas, settings.rombel))
+      : [];
     const records: Record<string, StudentAcademicRecord> = {};
 
     for (const s of students) {
@@ -148,11 +212,13 @@ export function validateAndParseBackupJson(jsonText: string): RaportAppData | nu
     if (!parsed || typeof parsed !== 'object' || !parsed.settings || !Array.isArray(parsed.students)) {
       return null;
     }
-    const settings = { ...DEFAULT_SCHOOL_SETTINGS, ...parsed.settings };
-    const students: Student[] = parsed.students.filter(
-      (s): s is Student =>
-        Boolean(s && typeof s.id === 'string' && typeof s.namaLengkap === 'string')
-    );
+    const settings = normalizeSettings(parsed.settings);
+    const students: Student[] = (parsed.students as Partial<Student>[])
+      .filter(
+        (s): s is Student =>
+          Boolean(s && typeof s.id === 'string' && typeof s.namaLengkap === 'string')
+      )
+      .map((s) => normalizeStudent(s, settings.tingkatKelas, settings.rombel));
     const records: Record<string, StudentAcademicRecord> = {};
     for (const st of students) {
       const rec = parsed.records?.[st.id];
@@ -203,7 +269,11 @@ function parseCsvLine(line: string, delimiter: string): string[] {
   return result;
 }
 
-export function parseStudentsCsv(csvText: string): {
+export function parseStudentsCsv(
+  csvText: string,
+  kelas: GradeLevel,
+  rombel: RombelType
+): {
   students: Omit<Student, 'id'>[];
   errors: string[];
 } {
@@ -257,6 +327,8 @@ export function parseStudentsCsv(csvText: string): {
       namaLengkap,
       jenisKelamin,
       tempatTanggalLahir,
+      kelas,
+      rombel,
     });
   }
 
@@ -265,7 +337,11 @@ export function parseStudentsCsv(csvText: string): {
 
 export function exportRecapCsv(data: RaportAppData): void {
   const grade = data.settings.tingkatKelas;
+  const rombel = data.settings.rombel;
   const includeSki = grade >= 3;
+  const classStudents = data.students.filter(
+    (s) => s.kelas === grade && s.rombel === rombel
+  );
 
   const headers = [
     'No',
@@ -283,7 +359,7 @@ export function exportRecapCsv(data: RaportAppData): void {
     'Status Ketuntasan',
   ];
 
-  const rows = data.students.map((student, index) => {
+  const rows = classStudents.map((student, index) => {
     const rec = data.records[student.id];
     const qh = rec ? calculateElementAverage(rec.elements.quranHadis) : null;
     const aq = rec ? calculateElementAverage(rec.elements.aqidah) : null;

@@ -10,6 +10,7 @@ import {
   Upload,
   AlertTriangle,
 } from 'lucide-react';
+import { ClassSelectorBar } from '@/src/components/ClassSelectorBar';
 import { Button } from '@/src/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/src/components/ui/card';
 import { Input } from '@/src/components/ui/input';
@@ -23,10 +24,11 @@ import {
 } from '@/src/lib/raport-calc';
 import { exportElementsToPdf } from '@/src/lib/pdf-export';
 import { exportBackupJson, exportRecapCsv } from '@/src/lib/storage';
-import type { RaportAppData } from '@/src/types/raport';
+import type { GradeLevel, RaportAppData, RombelType } from '@/src/types/raport';
 
 interface RecapViewProps {
   data: RaportAppData;
+  onChangeClass: (grade: GradeLevel, rombel: RombelType) => void;
   onOpenReport: (studentId: string) => void;
   onOpenGrades: (studentId: string) => void;
   onRestoreBackup: (jsonText: string) => { ok: boolean; message: string };
@@ -37,6 +39,7 @@ type StatusFilter = 'all' | 'Tuntas' | 'Belum Tuntas';
 
 export function RecapView({
   data,
+  onChangeClass,
   onOpenReport,
   onOpenGrades,
   onRestoreBackup,
@@ -49,11 +52,16 @@ export function RecapView({
   const printAreaRef = useRef<HTMLDivElement | null>(null);
 
   const grade = data.settings.tingkatKelas;
+  const rombel = data.settings.rombel;
   const includeSki = grade >= 3;
+  const classStudents = useMemo(
+    () => data.students.filter((s) => s.kelas === grade && s.rombel === rombel),
+    [data.students, grade, rombel]
+  );
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return data.students
+    return classStudents
       .map((student) => {
         const rec = data.records[student.id];
         const qh = rec ? calculateElementAverage(rec.elements.quranHadis) : null;
@@ -85,7 +93,7 @@ export function RecapView({
         const matchesFilter = filter === 'all' || row.status === filter;
         return matchesSearch && matchesFilter;
       });
-  }, [data, grade, includeSki, search, filter]);
+  }, [classStudents, data.records, grade, includeSki, search, filter]);
 
   const handleRestoreFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -100,9 +108,9 @@ export function RecapView({
     if (!printAreaRef.current) return;
     setIsExportingPdf(true);
     try {
-      const filename = `rekap-nilai-pai-kelas-${data.settings.tingkatKelas}${data.settings.rombel}.pdf`;
-      await exportElementsToPdf([printAreaRef.current], filename);
-      onShowToast('File PDF rekap nilai berhasil diunduh.');
+      const filename = `rekap-nilai-pai-kelas-${grade}${rombel}.pdf`;
+      await exportElementsToPdf([printAreaRef.current], filename, 'f4');
+      onShowToast('File PDF rekap nilai F4 berhasil diunduh.');
     } catch {
       onShowToast('Gagal membuat PDF rekap nilai. Silakan coba lagi.', 'error');
     } finally {
@@ -112,6 +120,14 @@ export function RecapView({
 
   return (
     <div className="space-y-6">
+      <ClassSelectorBar
+        tingkatKelas={grade}
+        rombel={rombel}
+        studentCount={classStudents.length}
+        waliKelasPerGrade={data.settings.waliKelasPerGrade}
+        onChangeClass={onChangeClass}
+      />
+
       <Card>
         <CardHeader className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between no-print">
           <div>
@@ -130,7 +146,7 @@ export function RecapView({
                 exportRecapCsv(data);
                 onShowToast('File rekap nilai Excel (CSV) berhasil diunduh.');
               }}
-              disabled={data.students.length === 0}
+              disabled={classStudents.length === 0}
             >
               <FileSpreadsheet className="h-4 w-4" />
               Export Excel (CSV)
@@ -138,7 +154,7 @@ export function RecapView({
             <Button
               variant="gold"
               onClick={handleExportPdf}
-              disabled={data.students.length === 0 || isExportingPdf}
+              disabled={classStudents.length === 0 || isExportingPdf}
             >
               {isExportingPdf ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -157,7 +173,7 @@ export function RecapView({
                   );
                 }
               }}
-              disabled={data.students.length === 0}
+              disabled={classStudents.length === 0}
             >
               <Printer className="h-4 w-4" />
               Cetak

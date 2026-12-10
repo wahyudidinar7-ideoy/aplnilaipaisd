@@ -12,6 +12,7 @@ import {
   Upload,
   Users,
 } from 'lucide-react';
+import { ClassSelectorBar } from '@/src/components/ClassSelectorBar';
 import { Button } from '@/src/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/src/components/ui/card';
 import { Dialog } from '@/src/components/ui/dialog';
@@ -19,12 +20,15 @@ import { Input } from '@/src/components/ui/input';
 import { Label } from '@/src/components/ui/label';
 import { Select } from '@/src/components/ui/select';
 import { parseStudentsCsv, triggerDownloadFile } from '@/src/lib/storage';
-import type { GenderType, Student } from '@/src/types/raport';
+import type { GenderType, GradeLevel, RombelType, Student, WaliKelasMap } from '@/src/types/raport';
 
 interface StudentsViewProps {
   students: Student[];
-  gradeLabel: string;
-  onAddStudent: (student: Omit<Student, 'id'>) => void;
+  gradeLevel: GradeLevel;
+  rombel: RombelType;
+  waliKelasPerGrade: WaliKelasMap;
+  onChangeClass: (grade: GradeLevel, rombel: RombelType) => void;
+  onAddStudent: (student: Omit<Student, 'id' | 'kelas' | 'rombel'>) => void;
   onUpdateStudent: (student: Student) => void;
   onDeleteStudent: (studentId: string) => void;
   onImportStudents: (students: Omit<Student, 'id'>[]) => void;
@@ -34,7 +38,7 @@ interface StudentsViewProps {
   onShowToast: (message: string, type?: 'success' | 'error') => void;
 }
 
-const EMPTY_FORM: Omit<Student, 'id'> = {
+const EMPTY_FORM: Omit<Student, 'id' | 'kelas' | 'rombel'> = {
   nisn: '',
   nis: '',
   namaLengkap: '',
@@ -44,7 +48,10 @@ const EMPTY_FORM: Omit<Student, 'id'> = {
 
 export function StudentsView({
   students,
-  gradeLabel,
+  gradeLevel,
+  rombel,
+  waliKelasPerGrade,
+  onChangeClass,
   onAddStudent,
   onUpdateStudent,
   onDeleteStudent,
@@ -54,10 +61,11 @@ export function StudentsView({
   onOpenReport,
   onShowToast,
 }: StudentsViewProps) {
+  const gradeLabel = `Kelas ${gradeLevel}${rombel}`;
   const [search, setSearch] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
-  const [formState, setFormState] = useState<Omit<Student, 'id'>>(EMPTY_FORM);
+  const [formState, setFormState] = useState<Omit<Student, 'id' | 'kelas' | 'rombel'>>(EMPTY_FORM);
 
   const [importOpen, setImportOpen] = useState(false);
   const [csvText, setCsvText] = useState('');
@@ -104,7 +112,7 @@ export function StudentsView({
       return;
     }
 
-    const payload: Omit<Student, 'id'> = {
+    const payload: Omit<Student, 'id' | 'kelas' | 'rombel'> = {
       nisn: formState.nisn.trim() || '-',
       nis: formState.nis.trim() || '-',
       namaLengkap: formState.namaLengkap.trim(),
@@ -113,11 +121,16 @@ export function StudentsView({
     };
 
     if (editingStudent) {
-      onUpdateStudent({ ...payload, id: editingStudent.id });
+      onUpdateStudent({
+        ...payload,
+        id: editingStudent.id,
+        kelas: editingStudent.kelas,
+        rombel: editingStudent.rombel,
+      });
       onShowToast(`Data siswa "${payload.namaLengkap}" berhasil diperbarui.`);
     } else {
       onAddStudent(payload);
-      onShowToast(`Siswa "${payload.namaLengkap}" berhasil ditambahkan.`);
+      onShowToast(`Siswa "${payload.namaLengkap}" berhasil ditambahkan ke ${gradeLabel}.`);
     }
     setFormOpen(false);
   };
@@ -132,7 +145,7 @@ export function StudentsView({
   };
 
   const handleRunCsvImport = () => {
-    const { students: parsed, errors } = parseStudentsCsv(csvText);
+    const { students: parsed, errors } = parseStudentsCsv(csvText, gradeLevel, rombel);
     if (parsed.length === 0) {
       setImportErrors(
         errors.length > 0 ? errors : ['Tidak ada baris siswa valid yang dapat diimpor.']
@@ -143,7 +156,7 @@ export function StudentsView({
     setImportOpen(false);
     setCsvText('');
     setImportErrors([]);
-    onShowToast(`${parsed.length} siswa berhasil diimpor dari CSV.`);
+    onShowToast(`${parsed.length} siswa berhasil diimpor ke ${gradeLabel} dari CSV.`);
   };
 
   const handleDownloadCsvTemplate = () => {
@@ -160,12 +173,20 @@ export function StudentsView({
 
   return (
     <div className="space-y-6">
+      <ClassSelectorBar
+        tingkatKelas={gradeLevel}
+        rombel={rombel}
+        studentCount={students.length}
+        waliKelasPerGrade={waliKelasPerGrade}
+        onChangeClass={onChangeClass}
+      />
+
       <Card>
         <CardHeader className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <CardTitle>Daftar Siswa {gradeLabel}</CardTitle>
             <CardDescription>
-              Kelola data induk siswa ({students.length} siswa terdaftar). Gunakan tombol contoh data atau import Excel CSV untuk pengisian cepat.
+              Kelola data induk siswa {gradeLabel} ({students.length} siswa terdaftar). Gunakan tombol contoh data atau import Excel CSV untuk pengisian cepat.
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2.5">
@@ -181,7 +202,7 @@ export function StudentsView({
               variant="secondary"
               onClick={() => {
                 onLoadSampleStudents();
-                onShowToast('5 siswa contoh Kelas 4 beserta nilai PAI & BP berhasil dimuat.');
+                onShowToast(`5 siswa contoh ${gradeLabel} beserta nilai PAI & BP berhasil dimuat.`);
               }}
             >
               <Sparkles className="h-4 w-4" />
@@ -194,7 +215,7 @@ export function StudentsView({
               className="text-red-700 border-red-200 hover:bg-red-50 hover:text-red-800"
             >
               <RotateCcw className="h-4 w-4" />
-              Reset Semua
+              Reset {gradeLabel}
             </Button>
           </div>
         </CardHeader>

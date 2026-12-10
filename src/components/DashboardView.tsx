@@ -12,6 +12,7 @@ import {
   Users,
   AlertTriangle,
 } from 'lucide-react';
+import { ClassSelectorBar } from '@/src/components/ClassSelectorBar';
 import { Button } from '@/src/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/src/components/ui/card';
 import {
@@ -22,10 +23,11 @@ import {
   KKTP_THRESHOLD,
 } from '@/src/lib/raport-calc';
 import { exportBackupJson, triggerDownloadFile } from '@/src/lib/storage';
-import type { NavSection, RaportAppData } from '@/src/types/raport';
+import type { GradeLevel, NavSection, RaportAppData, RombelType } from '@/src/types/raport';
 
 interface DashboardViewProps {
   data: RaportAppData;
+  onChangeClass: (grade: GradeLevel, rombel: RombelType) => void;
   onNavigate: (section: NavSection) => void;
   onOpenReportForStudent: (studentId: string) => void;
   onRestoreBackup: (jsonText: string) => { ok: boolean; message: string };
@@ -34,6 +36,7 @@ interface DashboardViewProps {
 
 export function DashboardView({
   data,
+  onChangeClass,
   onNavigate,
   onOpenReportForStudent,
   onRestoreBackup,
@@ -41,8 +44,16 @@ export function DashboardView({
 }: DashboardViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const grade = data.settings.tingkatKelas;
+  const rombel = data.settings.rombel;
+  const classStudents = data.students.filter(
+    (s) => s.kelas === grade && s.rombel === rombel
+  );
+  const activeWali = data.settings.waliKelasPerGrade?.[grade] ?? {
+    nama: data.settings.namaWaliKelas,
+    nip: data.settings.nipWaliKelas,
+  };
 
-  const studentStats = data.students.map((student) => {
+  const studentStats = classStudents.map((student) => {
     const rec = data.records[student.id];
     const finalScore = rec ? calculateFinalScore(rec.elements, grade) : null;
     const status = getMasteryStatus(finalScore);
@@ -56,7 +67,7 @@ export function DashboardView({
   });
 
   const gradedStudents = studentStats.filter((item) => item.finalScore !== null);
-  const totalStudents = data.students.length;
+  const totalStudents = classStudents.length;
   const classAverage =
     gradedStudents.length > 0
       ? Math.round(
@@ -108,20 +119,28 @@ export function DashboardView({
 
   return (
     <div className="space-y-6">
+      <ClassSelectorBar
+        tingkatKelas={grade}
+        rombel={rombel}
+        studentCount={classStudents.length}
+        waliKelasPerGrade={data.settings.waliKelasPerGrade}
+        onChangeClass={onChangeClass}
+      />
+
       {/* Banner Ringkas Sekolah & Aksi Cepat */}
       <div className="rounded-xl border border-emerald-200 bg-gradient-to-r from-emerald-800 via-emerald-700 to-emerald-800 p-6 text-white">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1.5">
             <p className="text-xs font-medium text-amber-200">
-              Kurikulum Merdeka · Kelas {data.settings.tingkatKelas}
-              {data.settings.rombel} · Semester {data.settings.semester} ({data.settings.tahunAjaran})
+              Kurikulum Merdeka · Kelas {grade}
+              {rombel} · Semester {data.settings.semester} ({data.settings.tahunAjaran})
             </p>
             <h2 className="text-2xl font-bold tracking-tight text-balance">
               {data.settings.namaSekolah}
             </h2>
             <p className="text-sm text-emerald-100">
-              Guru PAI &amp; BP: {data.settings.namaGuruPai} · Wali Kelas:{' '}
-              {data.settings.namaWaliKelas}
+              Guru PAI &amp; BP: {data.settings.namaGuruPai} · Wali Kelas {grade}:{' '}
+              {activeWali.nama}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -345,8 +364,8 @@ export function DashboardView({
                 variant="outline"
                 className="w-full justify-start"
                 onClick={() => {
-                  if (data.students[0]) {
-                    onOpenReportForStudent(data.students[0].id);
+                  if (classStudents[0]) {
+                    onOpenReportForStudent(classStudents[0].id);
                   } else {
                     onNavigate('report');
                   }
